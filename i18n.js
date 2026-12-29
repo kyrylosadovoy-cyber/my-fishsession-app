@@ -1,6 +1,15 @@
 // Interface translations. Journal entries and other user-written text are left unchanged.
 const FishI18n = (() => {
   const words = {
+    'Saved fishing spots': ['Сохранённые места', 'Opgeslagen visplekken'],
+    'Open a saved spot on the map.': ['Открой сохранённое место на карте.', 'Open een opgeslagen plek op de kaart.'],
+    'No saved spots yet.': ['Сохранённых мест пока нет.', 'Nog geen opgeslagen plekken.'],
+    'View on map': ['Показать на карте', 'Toon op kaart'],
+    'Cloud journal': ['Облачный журнал', 'Clouddagboek'],
+    'Stored on this device': ['Хранится на этом устройстве', 'Op dit apparaat opgeslagen'],
+    'Cloud accounts and automatic sync are not connected. Use backup export and import to transfer your journal.': ['Облачные аккаунты и синхронизация не подключены. Для переноса используй экспорт и импорт копии.', 'Cloudaccounts en automatische synchronisatie zijn niet aangesloten. Gebruik export en import om je dagboek over te zetten.'],
+    'Use latest completed session': ['Использовать последнюю завершённую рыбалку', 'Laatste afgeronde sessie gebruiken'],
+    'Fish per session': ['Рыб за рыбалку', 'Vissen per sessie'],
     'My Fishsession · Local journal': ['My Fishsession · Локальный журнал', 'My Fishsession · Lokaal dagboek'],
     'Local storage could not be opened. Check browser storage and reload.': ['Не удалось открыть журнал. Проверь хранилище браузера и обнови страницу.', 'Lokaal dagboek openen mislukt. Controleer browseropslag en herlaad.'],
     'Could not open the local journal: ': ['Не удалось открыть журнал: ', 'Lokaal dagboek openen mislukt: '],
@@ -105,6 +114,12 @@ const FishI18n = (() => {
     'Export your journal and photos as a backup. Import merges records and keeps conflicting copies.': ['Экспортируй журнал и фото в резервную копию. Импорт объединяет записи и сохраняет конфликтующие копии.', 'Exporteer je dagboek en foto’s als back-up. Import voegt records samen en bewaart conflicterende kopieën.'],
     'Export backup': ['Экспорт копии', 'Back-up exporteren'],
     'Import backup': ['Импорт копии', 'Back-up importeren'],
+    'Review conflicting records': ['Проверка различающихся записей', 'Verschillende records bekijken'],
+    'Choose which version to keep for each record. Keeping both creates a separate copy.': ['Выбери версию каждой записи. При выборе обеих создаётся отдельная копия.', 'Kies per record welke versie je wilt bewaren. Beide bewaren maakt een aparte kopie.'],
+    'Keep both': ['Сохранить обе', 'Beide bewaren'],
+    'Keep this device': ['Оставить на устройстве', 'Dit apparaat bewaren'],
+    'Use imported version': ['Использовать импортированную', 'Geïmporteerde versie gebruiken'],
+    'Confirm import': ['Подтвердить импорт', 'Import bevestigen'],
     'Offline use': ['Работа без интернета', 'Offline gebruik'],
     'Checking offline support…': ['Проверяем автономный режим…', 'Offline ondersteuning controleren…'],
     'Map tiles need internet. Saved notes, coordinates and photos remain available locally.': ['Для карты нужен интернет. Заметки, координаты и фото доступны локально.', 'Kaarttegels vereisen internet. Opgeslagen notities, coördinaten en foto’s blijven lokaal beschikbaar.'],

@@ -70,6 +70,7 @@ function catchDescription(c) {
   return [c.species, c.weight && c.weight + ' kg', c.length && c.length + ' cm'].filter(Boolean).join(' · ');
 }
 function renderJournal() {
+  renderSavedSpots();
   const active = activeSession(), banner = $('#active-banner');
   banner.replaceChildren(); banner.hidden = !active;
   $('#new-session').textContent = tr(active ? 'Resume fishing session' : '＋ Start fishing session');
@@ -103,6 +104,20 @@ function renderJournal() {
     if (s.notes) content.append(make('p', s.notes.slice(0, 130) + (s.notes.length > 130 ? '…' : ''), 'excerpt'));
     card.append(content, button('Open', () => openSession(s)));
     list.append(card);
+  }
+}
+function renderSavedSpots() {
+  const list = $('#spot-list'); list.replaceChildren();
+  const spots = journal.sessions.filter(s => s.location);
+  if (!spots.length) { list.append(make('p', tr('No saved spots yet.'), 'muted')); return; }
+  for (const session of [...spots].sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''))) {
+    const row = make('div', '', 'stat-row');
+    row.append(make('span', (session.placeName || tr('Fishing spot')) + ' · ' + dateText(session.startedAt)),
+      button('View on map', () => {
+        locationMap ||= createLocationMap();
+        locationMap.open(session.location, false);
+      }));
+    list.append(row);
   }
 }
 ['#search', '#filter-species', '#filter-month'].forEach(id => $(id).addEventListener('input', renderJournal));
@@ -302,7 +317,8 @@ function renderStats() {
   const thisYear = new Date().getFullYear();
   const yearTotal = sessions.filter(s => s.startedAt && new Date(s.startedAt).getFullYear() === thisYear)
     .reduce((n, s) => n + JournalStore.total(s), 0);
-  for (const [label, value] of [['Sessions', sessions.length], ['Fish caught', total], ['Fish this year', yearTotal]]) {
+  const average = sessions.length ? (total / sessions.length).toLocaleString(FishI18n.language, { maximumFractionDigits: 1 }) : '0';
+  for (const [label, value] of [['Sessions', sessions.length], ['Fish caught', total], ['Fish this year', yearTotal], ['Fish per session', average]]) {
     const card = make('div', '', 'stat-card');
     card.append(make('strong', String(value)), make('span', tr(label), 'muted')); cards.append(card);
   }
@@ -337,7 +353,10 @@ function renderStats() {
   const bySpecies = $('#species-stats'); bySpecies.replaceChildren();
   if (!species.size) bySpecies.append(make('p', tr('No species recorded yet.'), 'muted'));
   for (const [name, count] of [...species].sort((a, b) => b[1] - a[1])) {
-    const row = make('div', '', 'stat-row'); row.append(make('span', name), make('strong', String(count))); bySpecies.append(row);
+    const row = make('div', '', 'species-row');
+    const heading = make('div', '', 'stat-row'); heading.append(make('span', name), make('strong', String(count)));
+    const bar = make('progress'); bar.max = catches.length; bar.value = count;
+    bar.setAttribute('aria-label', name); row.append(heading, bar); bySpecies.append(row);
   }
 }
 $('#chart-period').addEventListener('change', renderStats);
@@ -349,7 +368,14 @@ function renderAdvisorSessions() {
     select.add(new Option(label, session.id));
   }
   select.value = journal.sessions.some(s => s.id === previous) ? previous : '';
+  $('#advisor-latest').disabled = !completed().length;
 }
+$('#advisor-latest').addEventListener('click', () => {
+  const latest = [...completed()].sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''))[0];
+  if (!latest) return;
+  $('#advisor-session').value = latest.id;
+  $('#advisor-session').dispatchEvent(new Event('change', { bubbles: true }));
+});
 let advisorLocationVersion = 0, advisorWeather = null, advisorSeasonAuto = false;
 function advisorPoint() {
   return FishingWeather.coordinates($('#advisor-lat').value, $('#advisor-lng').value);
@@ -555,15 +581,52 @@ $('#export').addEventListener('click', () => {
   notify('Backup prepared.');
 });
 $('#import-button').addEventListener('click', () => $('#import-file').click());
+let pendingImport = null;
+async function applyImport(incoming, choices = {}) {
+  journal = JournalStore.merge(journal, incoming, choices);
+  applyTheme(); renderJournal(); renderStats();
+  if (await persist()) notify('Backup imported.');
+}
+$('#cancel-import').addEventListener('click', () => $('#import-dialog').close());
+$('#import-dialog').addEventListener('close', () => { pendingImport = null; });
+$('#confirm-import').addEventListener('click', async () => {
+  if (!pendingImport) return;
+  const { incoming, selects } = pendingImport;
+  const choices = Object.fromEntries(selects.map(([id, select]) => [id, select.value]));
+  $('#import-dialog').close();
+  await applyImport(incoming, choices);
+});
 $('#import-file').addEventListener('change', async event => {
   const file = event.target.files[0]; event.target.value = '';
   if (!file) return;
   try {
     const incoming = JournalStore.validate(JSON.parse(await file.text()));
+    const conflicts = incoming.sessions.filter(session => {
+      const local = journal.sessions.find(item => item.id === session.id);
+      return local && JSON.stringify(local) !== JSON.stringify(session);
+    });
+    if (conflicts.length) {
+      const container = $('#import-conflicts'); container.replaceChildren();
+      const selects = [];
+      for (const session of conflicts) {
+        const local = journal.sessions.find(item => item.id === session.id);
+        const panel = make('div', '', 'panel');
+        panel.append(make('h3', dateText(session.startedAt)));
+        for (const [label, item] of [['Keep this device', local], ['Use imported version', session]]) {
+          panel.append(make('p', tr(label) + ' · ' + (item.placeName || tr('Fishing session')) +
+            ' · ' + fmt('{n} fish', { n: JournalStore.total(item) }) + (item.notes ? ' · ' + item.notes.slice(0, 160) : ''), 'muted'));
+        }
+        const select = make('select');
+        for (const [value, label] of [['both', 'Keep both'], ['local', 'Keep this device'], ['incoming', 'Use imported version']])
+          select.add(new Option(tr(label), value));
+        const label = make('label', tr('Review conflicting records')); label.append(select); panel.append(label);
+        container.append(panel); selects.push([session.id, select]);
+      }
+      pendingImport = { incoming, selects };
+      $('#import-dialog').showModal(); return;
+    }
     if (!confirm(fmt('Merge {n} sessions into this journal? Conflicting records will be kept as copies.', { n: incoming.sessions.length }))) return;
-    journal = JournalStore.merge(journal, incoming);
-    applyTheme(); renderJournal(); renderStats();
-    if (await persist()) notify('Backup imported.');
+    await applyImport(incoming);
   } catch (error) { notify(FishI18n.language === 'en' ? 'Import failed: ' + (error.message || 'Invalid backup.') : 'Import failed. Check the backup file.'); }
 });
 $('#share-session').addEventListener('click', async () => {

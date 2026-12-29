@@ -70,11 +70,17 @@ const JournalStore = (() => {
     }
     return validate(data);
   }
-  function merge(local, incoming) {
+  function merge(local, incoming, choices = {}) {
     const result = validate(local), other = validate(incoming);
     for (const session of other.sessions) {
       const existing = result.sessions.find(s => s.id === session.id);
       if (existing && JSON.stringify(existing) === JSON.stringify(session)) continue;
+      if (existing && choices[session.id] === 'local') continue;
+      if (existing && choices[session.id] === 'incoming') {
+        const index = result.sessions.indexOf(existing);
+        result.sessions[index] = { ...session, finishedAt: result.activeId === session.id ? null : session.finishedAt };
+        continue;
+      }
       const copy = { ...session, catches: session.catches.map(c => ({ ...c, photos: [...c.photos] })) };
       if (existing) { copy.id = uid(); copy.placeName = (copy.placeName + ' (imported copy)').trim().slice(0, 100); }
       if (session.id === other.activeId && !result.activeId) result.activeId = copy.id;

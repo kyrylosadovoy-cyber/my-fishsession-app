@@ -66,7 +66,7 @@ textarea { resize: vertical; }
 .session-content p { margin: 3px 0; }
 .excerpt { font-size: 14px; color: var(--muted); }
 .empty-state { padding: 24px; color: var(--muted); }
-.stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+.stat-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
 .stat-card { padding: 16px; display: grid; gap: 3px; }
 .stat-card strong { font-size: 32px; color: var(--accent); }
 .chart { height: 170px; display: flex; align-items: end; gap: 5px; padding-top: 10px; }
@@ -99,6 +99,14 @@ dialog::backdrop { background: #071820a8; }
 .advisor-auto input { width: 20px; min-height: 20px; margin: 0; flex: 0 0 20px; }
 .install-help summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .install-help li { margin: 8px 0; line-height: 1.5; }
+.install-help[open] summary { margin-bottom: 12px; }
+.cloud-status { border-left: 4px solid var(--accent); }
+.status-pill { display: inline-block; margin: 0; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); font-size: 13px; }
+.species-row { padding-bottom: 9px; }
+.species-row .stat-row { border: 0; padding-bottom: 4px; }
+.species-row progress { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
+#spot-list .stat-row { align-items: center; flex-wrap: wrap; }
+#spot-list .stat-row span { flex: 1 1 150px; overflow-wrap: anywhere; }
 .advisor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 #advisor-result li { margin: 8px 0; line-height: 1.5; }
 #advisor-result h3 { margin-top: 20px; }
@@ -115,7 +123,7 @@ footer { color: var(--muted); font-size: 12px; padding: 28px 0 4px; }
   .shell { padding-left: 16px; padding-right: 16px; }
   .brand { font-size: 18px; }
   .connection { font-size: 11px; padding: 5px 8px; }
-  .stat-cards { gap: 6px; }
+  .stat-cards { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-card { padding: 10px; }
   .stat-card strong { font-size: 25px; }
   .session-card { flex-wrap: wrap; }
@@ -128,4 +136,7 @@ footer { color: var(--muted); font-size: 12px; padding: 28px 0 4px; }
   .panel { padding: 16px; }
   .editor { max-height: 90vh; max-height: 90dvh; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .actions > button, .advisor-actions > button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
 }

@@ -32,6 +32,11 @@
           <button id="new-session" class="primary">＋ Start fishing session</button>
         </div>
         <div id="active-banner" class="panel" hidden></div>
+        <details class="panel install-help" id="saved-spots">
+          <summary>Saved fishing spots</summary>
+          <p class="muted">Open a saved spot on the map.</p>
+          <div id="spot-list"></div>
+        </details>
         <div class="section-title"><h2>Session history</h2><span id="session-count" class="muted"></span></div>
         <div class="filters">
           <label>Search <input id="search" type="search" placeholder="Spot, notes or species"></label>
@@ -53,6 +58,10 @@
       </section>
       <section id="view-settings" class="view" hidden>
         <div class="eyebrow">JOURNAL PREFERENCES</div><h1>Settings</h1>
+        <div class="panel cloud-status"><h2>Cloud journal</h2>
+          <p class="status-pill">Stored on this device</p>
+          <p class="muted">Cloud accounts and automatic sync are not connected. Use backup export and import to transfer your journal.</p>
+        </div>
         <div class="panel"><h2>Appearance</h2>
           <label>Language <select id="language" data-no-translate>
             <option value="en">English</option><option value="ru">Русский</option><option value="nl">Nederlands</option>
@@ -94,6 +103,7 @@
         <p class="muted">Describe your trip for practical suggestions. Advice uses local rules. Location and weather are optional.</p>
         <form id="advisor-form" class="panel advisor-form">
           <label>Use journal session <select id="advisor-session"><option value="">Enter details manually</option></select></label>
+          <button id="advisor-latest" type="button">Use latest completed session</button>
           <div class="advisor-location">
             <h2>Optional location &amp; weather</h2>
             <p class="muted">Use GPS, a saved session, or enter coordinates. Fetch weather or enable automatic fetching below to send approximate coordinates to Open-Meteo.</p>
@@ -145,6 +155,12 @@
     <footer>My Fishsession · Local journal</footer>
   </div>
   <p id="notice" class="notice" role="status" hidden></p>
+  <dialog id="import-dialog" class="editor">
+    <h2>Review conflicting records</h2>
+    <p class="muted">Choose which version to keep for each record. Keeping both creates a separate copy.</p>
+    <div id="import-conflicts"></div>
+    <div class="actions"><button id="cancel-import" type="button">Cancel</button><button id="confirm-import" class="primary" type="button">Confirm import</button></div>
+  </dialog>
   <dialog id="session-dialog" class="editor">
     <form id="session-form">
       <div class="dialog-heading"><div><div class="eyebrow">FISHING SESSION</div><h2 id="editor-title">Session details</h2></div>
