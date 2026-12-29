@@ -608,6 +608,23 @@ function connectionStatus() {
   $('#connection').textContent = tr(navigator.onLine ? 'Local journal' : 'Offline');
 }
 window.addEventListener('online', connectionStatus); window.addEventListener('offline', connectionStatus);
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  $('#install-app').hidden = false;
+});
+$('#install-app').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  const prompt = installPrompt;
+  installPrompt = null;
+  $('#install-app').hidden = true;
+  try { await prompt.prompt(); } catch { /* The manual installation steps remain available. */ }
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  $('#install-app').hidden = true;
+});
 async function initialize() {
   $('#new-session').disabled = true;
   try {
