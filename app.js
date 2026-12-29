@@ -1,4 +1,12 @@
 const $ = selector => document.querySelector(selector);
+const tr = FishI18n.t, fmt = FishI18n.format;
+function renderFishOptions() {
+  $('#species-options').replaceChildren(...Object.keys(FishI18n.fishNames).map(name => {
+    const option = document.createElement('option');
+    option.value = FishI18n.fishName(name);
+    return option;
+  }));
+}
 const make = (tag, text = '', className = '') => {
   const element = document.createElement(tag);
   if (text) element.textContent = text;
@@ -11,7 +19,7 @@ let photoGeneration = 0, saveQueue = Promise.resolve(), noticeTimer, savingSessi
 const sessionDialog = $('#session-dialog'), catchDialog = $('#catch-dialog');
 function notify(message) {
   const notice = $('#notice');
-  notice.textContent = message; notice.hidden = false;
+  notice.textContent = tr(message); notice.hidden = false;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { notice.hidden = true; }, 4500);
 }
@@ -25,7 +33,7 @@ function persist() {
   });
 }
 function dateText(value) {
-  return value ? new Date(value).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Date unknown';
+  return value ? new Date(value).toLocaleDateString(FishI18n.language, { year: 'numeric', month: 'short', day: 'numeric' }) : tr('Date unknown');
 }
 function monthKey(date) {
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
@@ -39,7 +47,7 @@ function localDateTime(value) {
 function activeSession() { return journal.sessions.find(s => s.id === journal.activeId); }
 function completed() { return journal.sessions.filter(s => s.id !== journal.activeId); }
 function button(text, fn, className = '') {
-  const el = make('button', text, className);
+  const el = make('button', tr(text), className);
   el.type = 'button'; el.addEventListener('click', fn); return el;
 }
 function applyTheme() {
@@ -64,17 +72,17 @@ function catchDescription(c) {
 function renderJournal() {
   const active = activeSession(), banner = $('#active-banner');
   banner.replaceChildren(); banner.hidden = !active;
-  $('#new-session').textContent = active ? 'Resume fishing session' : '＋ Start fishing session';
+  $('#new-session').textContent = tr(active ? 'Resume fishing session' : '＋ Start fishing session');
   if (active) {
-    banner.append(make('div', 'IN PROGRESS', 'eyebrow'),
-      make('h2', active.placeName || 'Current session'),
-      make('p', dateText(active.startedAt) + ' · ' + JournalStore.total(active) + ' fish', 'muted'),
+    banner.append(make('div', tr('IN PROGRESS'), 'eyebrow'),
+      make('h2', active.placeName || tr('Current session')),
+      make('p', dateText(active.startedAt) + ' · ' + fmt('{n} fish', { n: JournalStore.total(active) }), 'muted'),
       button('Open session', () => openSession(active)));
   }
   const all = completed().sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
   const speciesSelect = $('#filter-species'), selected = speciesSelect.value;
   const species = [...new Set(all.flatMap(s => s.catches.map(c => c.species)))].sort();
-  speciesSelect.replaceChildren(new Option('All species', ''), ...species.map(s => new Option(s, s)));
+  speciesSelect.replaceChildren(new Option(tr('All species'), ''), ...species.map(s => new Option(s, s)));
   speciesSelect.value = species.includes(selected) ? selected : '';
   const query = $('#search').value.trim().toLowerCase(), filter = speciesSelect.value, month = $('#filter-month').value;
   const matches = all.filter(s => {
@@ -82,16 +90,16 @@ function renderJournal() {
     return (!query || text.includes(query)) && (!filter || s.catches.some(c => c.species === filter)) &&
       (!month || (s.startedAt && monthKey(new Date(s.startedAt)) === month));
   });
-  $('#session-count').textContent = matches.length + ' sessions';
+  $('#session-count').textContent = fmt('{n} sessions', { n: matches.length });
   const list = $('#session-list'); list.replaceChildren();
-  if (!matches.length) list.append(make('p', all.length ? 'No sessions match your filters.' : 'No completed sessions yet. Start your first fishing session above.', 'empty-state'));
+  if (!matches.length) list.append(make('p', tr(all.length ? 'No sessions match your filters.' : 'No completed sessions yet. Start your first fishing session above.'), 'empty-state'));
   for (const s of matches) {
     const card = make('article', '', 'session-card');
     const photo = s.catches.find(c => c.photos.length)?.photos[0];
-    if (photo) { const image = make('img'); image.src = photo; image.alt = 'Catch photo'; card.append(image); }
+    if (photo) { const image = make('img'); image.src = photo; image.alt = tr('Catch photo'); card.append(image); }
     const content = make('div', '', 'session-content');
-    content.append(make('div', dateText(s.startedAt), 'eyebrow'), make('h3', s.placeName || 'Fishing session'),
-      make('p', JournalStore.total(s) + ' fish · ' + ([...new Set(s.catches.map(c => c.species))].join(', ') || 'No species recorded'), 'muted'));
+    content.append(make('div', dateText(s.startedAt), 'eyebrow'), make('h3', s.placeName || tr('Fishing session')),
+      make('p', fmt('{n} fish', { n: JournalStore.total(s) }) + ' · ' + ([...new Set(s.catches.map(c => c.species))].join(', ') || tr('No species recorded')), 'muted'));
     if (s.notes) content.append(make('p', s.notes.slice(0, 130) + (s.notes.length > 130 ? '…' : ''), 'excerpt'));
     card.append(content, button('Open', () => openSession(s)));
     list.append(card);
@@ -105,7 +113,7 @@ function openSession(session) {
   draft = copy(session);
   $('#session-save-status').textContent = '';
   draftBaseline = JSON.stringify(draft);
-  $('#editor-title').textContent = journal.sessions.some(s => s.id === draft.id) ? 'Session details' : 'New session';
+  $('#editor-title').textContent = tr(journal.sessions.some(s => s.id === draft.id) ? 'Session details' : 'New session');
   $('#session-time').value = localDateTime(draft.startedAt);
   $('#place-name').value = draft.placeName; $('#notes').value = draft.notes; $('#weather').value = draft.weather;
   $('#session-method').value = draft.method || 'unknown';
@@ -138,11 +146,11 @@ function readDraftFields() {
 function renderDraft() {
   if (!draft) return;
   $('#spot-status').textContent = draft.location
-    ? 'Pin: ' + draft.location.lat.toFixed(5) + ', ' + draft.location.lng.toFixed(5) : 'No map point saved.';
+    ? fmt('Pin: {lat}, {lng}', { lat: draft.location.lat.toFixed(5), lng: draft.location.lng.toFixed(5) }) : tr('No map point saved.');
   $('#clear-spot').hidden = !draft.location;
   const list = $('#editor-catches'); list.replaceChildren();
-  if (draft.legacyCount) list.append(make('p', draft.legacyCount + ' earlier fish without details.', 'muted'));
-  if (!draft.catches.length && !draft.legacyCount) list.append(make('p', 'No catches yet.', 'muted'));
+  if (draft.legacyCount) list.append(make('p', fmt('{n} earlier fish without details.', { n: draft.legacyCount }), 'muted'));
+  if (!draft.catches.length && !draft.legacyCount) list.append(make('p', tr('No catches yet.'), 'muted'));
   for (const c of draft.catches) {
     const row = make('div', '', 'catch-row');
     const desc = make('div', '', 'catch-desc');
@@ -156,7 +164,7 @@ $('#new-session').addEventListener('click', () => openSession(activeSession() ||
 function closeSession() {
   if (savingSession) return;
   readDraftFields();
-  if (draft && JSON.stringify(draft) !== draftBaseline && !confirm('Discard unsaved session changes?')) return;
+  if (draft && JSON.stringify(draft) !== draftBaseline && !confirm(tr('Discard unsaved session changes?'))) return;
   sessionDialog.close();
 }
 $('#close-session').addEventListener('click', closeSession);
@@ -177,7 +185,7 @@ async function commitSession(finish) {
   if (finish) { if (journal.activeId === saved.id) journal.activeId = null; }
   else if (!exists) journal.activeId = saved.id;
   savingSession = true;
-  $('#session-save-status').textContent = 'Saving…';
+  $('#session-save-status').textContent = tr('Saving…');
   $('#session-form').inert = true;
   try {
     if (await persist()) {
@@ -186,7 +194,7 @@ async function commitSession(finish) {
     } else {
       journal.sessions = previousSessions; journal.activeId = previousActive;
       draft.finishedAt = previousFinished;
-      $('#session-save-status').textContent = 'Could not save. Your edits are still open. Check device storage and try again.';
+      $('#session-save-status').textContent = tr('Could not save. Your edits are still open. Check device storage and try again.');
     }
   } finally {
     savingSession = false; $('#session-form').inert = false;
@@ -205,14 +213,14 @@ function renderPhotos() {
   const preview = $('#photo-preview'); preview.replaceChildren();
   draftPhotos.forEach((photo, index) => {
     const item = make('div', '', 'photo-item'), img = make('img');
-    img.src = photo; img.alt = 'Catch photo ' + (index + 1);
+    img.src = photo; img.alt = fmt('Catch photo {n}', { n: index + 1 });
     item.append(img, button('Remove', () => { draftPhotos.splice(index, 1); renderPhotos(); }));
     preview.append(item);
   });
 }
 function openCatch(c = null) {
   editingCatch = c?.id || null;
-  $('#catch-title').textContent = c ? 'Edit catch' : 'New catch';
+  $('#catch-title').textContent = tr(c ? 'Edit catch' : 'New catch');
   $('#species').value = c?.species || '';
   $('#weight').value = c?.weight ?? ''; $('#length').value = c?.length ?? '';
   $('#photos').value = ''; $('#photo-status').textContent = '';
@@ -224,7 +232,7 @@ $('#add-catch').addEventListener('click', () => openCatch());
 $('#close-catch').addEventListener('click', () => catchDialog.close());
 $('#cancel-catch').addEventListener('click', () => catchDialog.close());
 $('#delete-catch').addEventListener('click', () => {
-  if (draft && editingCatch && confirm('Remove this catch from the session?')) {
+  if (draft && editingCatch && confirm(tr('Remove this catch from the session?'))) {
     draft.catches = draft.catches.filter(c => c.id !== editingCatch);
     catchDialog.close(); renderDraft();
   }
@@ -251,16 +259,16 @@ async function compressPhoto(file) {
 $('#photos').addEventListener('change', async event => {
   const files = [...event.target.files], remaining = 3 - draftPhotos.length, generation = ++photoGeneration;
   if (files.length > remaining) {
-    $('#photo-status').textContent = 'Only ' + remaining + ' more photos can be added.';
+    $('#photo-status').textContent = fmt('Only {n} more photos can be added.', { n: remaining });
     event.target.value = ''; return;
   }
-  $('#save-catch').disabled = true; $('#photo-status').textContent = 'Preparing photos…';
+  $('#save-catch').disabled = true; $('#photo-status').textContent = tr('Preparing photos…');
   try {
     const photos = await Promise.all(files.map(compressPhoto));
     if (generation !== photoGeneration) return;
     draftPhotos.push(...photos); renderPhotos(); $('#photo-status').textContent = '';
   } catch {
-    if (generation === photoGeneration) $('#photo-status').textContent = 'Could not open a photo. Try JPEG or PNG.';
+    if (generation === photoGeneration) $('#photo-status').textContent = tr('Could not open a photo. Try JPEG or PNG.');
   } finally {
     if (generation === photoGeneration) { $('#save-catch').disabled = false; $('#photos').value = ''; }
   }
@@ -280,7 +288,7 @@ $('#catch-form').addEventListener('submit', event => {
   catchDialog.close(); renderDraft();
 });
 $('#delete-session').addEventListener('click', async () => {
-  if (!draft || !confirm('Permanently delete this session and its catches?')) return;
+  if (!draft || !confirm(tr('Permanently delete this session and its catches?'))) return;
   journal.sessions = journal.sessions.filter(s => s.id !== draft.id);
   if (journal.activeId === draft.id) journal.activeId = null;
   sessionDialog.close(); renderJournal();
@@ -296,7 +304,7 @@ function renderStats() {
     .reduce((n, s) => n + JournalStore.total(s), 0);
   for (const [label, value] of [['Sessions', sessions.length], ['Fish caught', total], ['Fish this year', yearTotal]]) {
     const card = make('div', '', 'stat-card');
-    card.append(make('strong', String(value)), make('span', label, 'muted')); cards.append(card);
+    card.append(make('strong', String(value)), make('span', tr(label), 'muted')); cards.append(card);
   }
   const months = Number($('#chart-period').value), now = new Date(), values = [];
   for (let i = months - 1; i >= 0; i--) {
@@ -310,24 +318,24 @@ function renderStats() {
   const max = Math.max(1, ...values.map(v => v.count));
   for (const value of values) {
     const column = make('div', '', 'chart-column');
-    column.title = value.date.toLocaleDateString('en', { month: 'long', year: 'numeric' }) + ': ' + value.count;
+    column.title = value.date.toLocaleDateString(FishI18n.language, { month: 'long', year: 'numeric' }) + ': ' + value.count;
     const bar = make('div', '', 'chart-bar');
     bar.style.height = Math.max(2, value.count / max * 100) + '%';
     const track = make('div', '', 'chart-track'); track.append(bar);
-    column.append(track, make('span', value.date.toLocaleDateString('en', { month: 'short' }).slice(0, 1)));
+    column.append(track, make('span', value.date.toLocaleDateString(FishI18n.language, { month: 'short' }).slice(0, 1)));
     chart.append(column);
   }
   const records = $('#records'); records.replaceChildren();
   for (const [field, label, unit] of [['weight', 'Heaviest fish', 'kg'], ['length', 'Longest fish', 'cm']]) {
     const best = catches.filter(c => c[field] !== null).reduce((a, b) => !a || b[field] > a[field] ? b : a, null);
     const row = make('div', '', 'stat-row');
-    row.append(make('span', label), make('strong', best ? best.species + ' · ' + best[field] + ' ' + unit : 'No measurements'));
+    row.append(make('span', tr(label)), make('strong', best ? best.species + ' · ' + best[field] + ' ' + unit : tr('No measurements')));
     records.append(row);
   }
   const species = new Map();
   for (const c of catches) species.set(c.species, (species.get(c.species) || 0) + 1);
   const bySpecies = $('#species-stats'); bySpecies.replaceChildren();
-  if (!species.size) bySpecies.append(make('p', 'No species recorded yet.', 'muted'));
+  if (!species.size) bySpecies.append(make('p', tr('No species recorded yet.'), 'muted'));
   for (const [name, count] of [...species].sort((a, b) => b[1] - a[1])) {
     const row = make('div', '', 'stat-row'); row.append(make('span', name), make('strong', String(count))); bySpecies.append(row);
   }
@@ -335,9 +343,9 @@ function renderStats() {
 $('#chart-period').addEventListener('change', renderStats);
 function renderAdvisorSessions() {
   const select = $('#advisor-session'), previous = select.value;
-  select.replaceChildren(new Option('Enter details manually', ''));
+  select.replaceChildren(new Option(tr('Enter details manually'), ''));
   for (const session of journal.sessions) {
-    const label = dateText(session.startedAt) + ' · ' + (session.placeName || 'Fishing session');
+    const label = dateText(session.startedAt) + ' · ' + (session.placeName || tr('Fishing session'));
     select.add(new Option(label, session.id));
   }
   select.value = journal.sessions.some(s => s.id === previous) ? previous : '';
@@ -352,14 +360,14 @@ function invalidateAdvisorWeather() {
     $('#advisor-weather').value = 'unknown';
   advisorWeather = null;
   $('#advisor-fetch-weather').disabled = false;
-  $('#advisor-weather-status').textContent = 'Weather can also be entered manually below.';
+  $('#advisor-weather-status').textContent = tr('Weather can also be entered manually below.');
   lastAdvice = null; $('#advisor-result').hidden = true;
 }
 function showAdvisorLocation() {
   const point = advisorPoint();
   $('#advisor-location-status').textContent = point
-    ? 'Selected: ' + point.lat.toFixed(5) + ', ' + point.lng.toFixed(5) + ' · Kept in this form only.'
-    : 'No valid location selected.';
+    ? fmt('Selected: {lat}, {lng} · Kept in this form only.', { lat: point.lat.toFixed(5), lng: point.lng.toFixed(5) })
+    : tr('No valid location selected.');
   if (advisorSeasonAuto) { $('#advisor-season').value = 'unknown'; advisorSeasonAuto = false; }
   if (point && $('#advisor-season').value === 'unknown') {
     const season = FishingWeather.season(point.lat);
@@ -382,30 +390,30 @@ $('#advisor-weather').addEventListener('change', () => {
   $('#advisor-fetch-weather').disabled = false;
   if (advisorWeather) {
     advisorWeather = null;
-    $('#advisor-weather-status').textContent = 'Weather set manually.';
-  } else $('#advisor-weather-status').textContent = 'Weather set manually.';
+    $('#advisor-weather-status').textContent = tr('Weather set manually.');
+  } else $('#advisor-weather-status').textContent = tr('Weather set manually.');
 });
 $('#advisor-clear-location').addEventListener('click', () => setAdvisorLocation(null));
 $('#advisor-gps').addEventListener('click', () => {
-  if (!navigator.geolocation) { $('#advisor-location-status').textContent = 'GPS is unavailable in this browser.'; return; }
+  if (!navigator.geolocation) { $('#advisor-location-status').textContent = tr('GPS is unavailable in this browser.'); return; }
   const version = ++advisorLocationVersion;
   $('#advisor-fetch-weather').disabled = false;
-  $('#advisor-location-status').textContent = 'Waiting for location permission and GPS…';
+  $('#advisor-location-status').textContent = tr('Waiting for location permission and GPS…');
   navigator.geolocation.getCurrentPosition(position => {
     if (version !== advisorLocationVersion) return;
     setAdvisorLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
   }, () => {
     if (version === advisorLocationVersion)
-      $('#advisor-location-status').textContent = 'Could not get GPS. Check permission and use localhost or HTTPS, or enter coordinates.';
+      $('#advisor-location-status').textContent = tr('Could not get GPS. Check permission and use localhost or HTTPS, or enter coordinates.');
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 async function fetchAdvisorWeather() {
   const point = advisorPoint();
-  if (!point) { $('#advisor-weather-status').textContent = 'Get GPS, select a saved session, or enter valid coordinates first.'; return; }
+  if (!point) { $('#advisor-weather-status').textContent = tr('Get GPS, select a saved session, or enter valid coordinates first.'); return; }
   const version = ++advisorLocationVersion, controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   $('#advisor-fetch-weather').disabled = true;
-  $('#advisor-weather-status').textContent = 'Fetching weather from Open-Meteo…';
+  $('#advisor-weather-status').textContent = tr('Fetching weather from Open-Meteo…');
   try {
     const response = await fetch(FishingWeather.requestUrl(point), { signal: controller.signal, referrerPolicy: 'no-referrer', credentials: 'omit' });
     if (!response.ok) throw new Error('Weather unavailable');
@@ -413,11 +421,11 @@ async function fetchAdvisorWeather() {
     if (version !== advisorLocationVersion) return;
     advisorWeather = weather;
     $('#advisor-weather').value = weather.category;
-    $('#advisor-weather-status').textContent = FishingWeather.describe(weather) + ' · Model estimate, check local conditions.';
+    $('#advisor-weather-status').textContent = FishAdviceI18n.weather(weather) + ' · ' + tr('Model estimate, check local conditions.');
     lastAdvice = null; $('#advisor-result').hidden = true;
   } catch {
     if (version === advisorLocationVersion)
-      $('#advisor-weather-status').textContent = 'Weather unavailable. Check your internet connection or enter weather manually.';
+      $('#advisor-weather-status').textContent = tr('Weather unavailable. Check your internet connection or enter weather manually.');
   } finally {
     clearTimeout(timer);
     if (version === advisorLocationVersion) $('#advisor-fetch-weather').disabled = false;
@@ -437,7 +445,7 @@ $('#advisor-session').addEventListener('change', () => {
   if (!advisorWeather) {
     $('#advisor-weather').value = session.weatherType || 'unknown';
     if (session.weatherType && session.weatherType !== 'unknown')
-      $('#advisor-weather-status').textContent = 'Weather type from the selected session.';
+      $('#advisor-weather-status').textContent = tr('Weather type from the selected session.');
   }
   if (session.catches.length) $('#advisor-species').value = session.catches[0].species;
 });
@@ -455,60 +463,61 @@ $('#advisor-form').addEventListener('submit', event => {
     species: value('species'), method: value('method'), water: value('water'),
     season: value('season'), weather: value('weather'), clarity: value('clarity'),
     time: value('time'), place: value('place'), gear: value('gear'), description: value('description'),
-    location: advisorPoint(), weatherDetails: advisorWeather ? FishingWeather.describe(advisorWeather) : '',
+    location: advisorPoint(), weatherDetails: advisorWeather ? FishAdviceI18n.weather(advisorWeather) : '',
     weatherSnapshot: advisorWeather
   });
   lastAdvice = advice;
   const result = $('#advisor-result'); result.replaceChildren(); result.hidden = false;
-  result.append(make('div', 'SUGGESTED APPROACH', 'eyebrow'), make('h2', advice.title));
+  result.append(make('div', tr('SUGGESTED APPROACH'), 'eyebrow'), make('h2', FishAdviceI18n.text(advice.title)));
   const addList = (heading, items) => {
     if (!items.length) return;
-    result.append(make('h3', heading));
+    result.append(make('h3', tr(heading)));
     const list = make('ol');
-    for (const item of items) list.append(make('li', item));
+    for (const item of items) list.append(make('li', FishAdviceI18n.text(item)));
     result.append(list);
   };
   addList('What to try', advice.steps);
   addList('Why this approach', advice.reasons);
-  if (advice.alternative) result.append(make('h3', 'Plan B'), make('p', advice.alternative));
+  if (advice.alternative) result.append(make('h3', tr('Plan B')), make('p', FishAdviceI18n.text(advice.alternative)));
   addList('Keep in mind', advice.cautions);
   if (advice.title !== 'Wait for safer conditions') {
     const history = FishingHistory.analyze(journal.sessions, value('species'), FishingAdvisor.speciesKey);
-    result.append(make('h3', 'Your fishing history'));
+    result.append(make('h3', tr('Your fishing history')));
     if (history.state === 'choose-species')
-      result.append(make('p', 'Enter a target species to compare your past trips.', 'muted'));
+      result.append(make('p', tr('Enter a target species to compare your past trips.'), 'muted'));
     else if (history.state === 'few')
-      result.append(make('p', 'Only ' + history.count + ' usable completed trips. At least 3 are needed for a comparison.', 'muted'));
+      result.append(make('p', fmt('Only {n} usable completed trips. At least 3 are needed for a comparison.', { n: history.count }), 'muted'));
     else if (history.state === 'untagged')
-      result.append(make('p', 'No group has 3 completed trips with the same method, weather or spot. Add optional tags to your sessions.', 'muted'));
+      result.append(make('p', tr('No group has 3 completed trips with the same method, weather or spot. Add optional tags to your sessions.'), 'muted'));
     else {
-      result.append(make('p', 'Trips with at least one catch of the target species / trips in that group. Only groups with 3 or more trips are shown.', 'muted'));
+      result.append(make('p', tr('Trips with at least one catch of the target species / trips in that group. Only groups with 3 or more trips are shown.'), 'muted'));
       for (const group of history.groups) {
-        result.append(make('h4', group.label));
+        result.append(make('h4', tr(group.label)));
         const list = make('ul');
         for (const entry of group.entries.slice(0, 4))
-          list.append(make('li', entry.name + ' · ' + entry.success + '/' + entry.total + ' trips (' +
+          list.append(make('li', (entry.name.startsWith('Approximate area ') ? fmt('Approximate area {area}', { area: entry.name.slice(17) }) : group.label === 'Fishing spot' ? entry.name : tr(entry.name)) + ' · ' + entry.success + '/' + entry.total + ' (' +
             Math.round(100 * entry.success / entry.total) + '%)'));
         result.append(list);
         const [first, second] = group.entries;
         if (second && first.success > 0 && first.success / first.total > second.success / second.total)
-          result.append(make('p', 'Consider testing ' + first.name + ' again if conditions are similar. This is a lead from your journal, not a prediction.', 'muted'));
-        if (group.entries.length > 4) result.append(make('p', 'Showing the four highest observed rates.', 'muted'));
+          result.append(make('p', fmt('Consider testing {name} again if conditions are similar. This is a lead from your journal, not a prediction.', { name: group.label === 'Fishing spot' ? first.name : tr(first.name) }), 'muted'));
+        if (group.entries.length > 4) result.append(make('p', tr('Showing the four highest observed rates.'), 'muted'));
       }
-      result.append(make('p', 'These are observations from your journal. Trip duration, location and other conditions may differ. Small samples cannot establish what caused a catch.', 'muted'));
+      result.append(make('p', tr('These are observations from your journal. Trip duration, location and other conditions may differ. Small samples cannot establish what caused a catch.'), 'muted'));
     }
   }
   if (journal.sessions.length) {
-    const label = make('label', 'Save advice to session'), select = make('select');
-    select.append(new Option('Choose a session', ''));
+    const label = make('label', tr('Save advice to session')), select = make('select');
+    select.append(new Option(tr('Choose a session'), ''));
     for (const session of journal.sessions)
-      select.add(new Option(dateText(session.startedAt) + ' · ' + (session.placeName || 'Fishing session'), session.id));
+      select.add(new Option(dateText(session.startedAt) + ' · ' + (session.placeName || tr('Fishing session')), session.id));
     select.value = value('session'); label.append(select);
     result.append(label, button('Add to session notes', async () => {
       if (!lastAdvice) return;
       const session = journal.sessions.find(s => s.id === select.value);
       if (!session) { notify('Choose a session first.'); return; }
-      const text = [advice.title, ...advice.steps, 'Plan B: ' + advice.alternative, ...advice.cautions].join('\n');
+      const text = [FishAdviceI18n.text(advice.title), ...advice.steps.map(FishAdviceI18n.text),
+        tr('Plan B') + ': ' + FishAdviceI18n.text(advice.alternative), ...advice.cautions.map(FishAdviceI18n.text)].join('\n');
       const combined = [session.notes, text].filter(Boolean).join('\n\n');
       if (combined.length > 3000) { notify('Session notes are full. Shorten them before adding advice.'); return; }
       session.notes = combined; renderJournal();
@@ -519,6 +528,21 @@ $('#advisor-form').addEventListener('submit', event => {
 });
 $('#theme').addEventListener('change', async () => {
   journal.theme = $('#theme').value; applyTheme(); await persist();
+});
+$('#language').value = FishI18n.language;
+$('#language').addEventListener('change', () => {
+  FishI18n.set($('#language').value);
+  renderFishOptions();
+  if (!journal) return;
+  renderJournal(); renderStats(); renderAdvisorSessions(); connectionStatus(); setupOffline();
+  lastAdvice = null; $('#advisor-result').hidden = true;
+  const point = advisorPoint();
+  $('#advisor-location-status').textContent = point
+    ? fmt('Selected: {lat}, {lng} · Kept in this form only.', { lat: point.lat.toFixed(5), lng: point.lng.toFixed(5) })
+    : tr('No location selected.');
+  $('#advisor-weather-status').textContent = advisorWeather
+    ? FishAdviceI18n.weather(advisorWeather) + ' · ' + tr('Model estimate, check local conditions.')
+    : tr('Weather can also be entered manually below.');
 });
 function download(blob, filename) {
   const url = URL.createObjectURL(blob), link = make('a');
@@ -536,11 +560,11 @@ $('#import-file').addEventListener('change', async event => {
   if (!file) return;
   try {
     const incoming = JournalStore.validate(JSON.parse(await file.text()));
-    if (!confirm('Merge ' + incoming.sessions.length + ' sessions into this journal? Conflicting records will be kept as copies.')) return;
+    if (!confirm(fmt('Merge {n} sessions into this journal? Conflicting records will be kept as copies.', { n: incoming.sessions.length }))) return;
     journal = JournalStore.merge(journal, incoming);
     applyTheme(); renderJournal(); renderStats();
     if (await persist()) notify('Backup imported.');
-  } catch (error) { notify('Import failed: ' + (error.message || 'Invalid backup.')); }
+  } catch (error) { notify(FishI18n.language === 'en' ? 'Import failed: ' + (error.message || 'Invalid backup.') : 'Import failed. Check the backup file.'); }
 });
 $('#share-session').addEventListener('click', async () => {
   if (!draft) return;
@@ -551,12 +575,12 @@ $('#share-session').addEventListener('click', async () => {
   gradient.addColorStop(0, '#102f3a'); gradient.addColorStop(1, '#176b65');
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1080, 720);
   ctx.fillStyle = '#9de4d0'; ctx.font = 'bold 28px sans-serif'; ctx.fillText('MY FISHSESSION', 70, 90);
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 105px sans-serif'; ctx.fillText(JournalStore.total(draft) + ' fish', 65, 245);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 105px sans-serif'; ctx.fillText(fmt('{n} fish', { n: JournalStore.total(draft) }), 65, 245);
   ctx.font = '36px sans-serif'; ctx.fillText(dateText(draft.startedAt), 70, 320);
   ctx.font = '32px sans-serif';
   const names = [...new Set(draft.catches.map(c => c.species))].join(' · ');
-  ctx.fillText(names.length > 48 ? names.slice(0, 45) + '…' : names || 'Fishing session', 70, 390);
-  ctx.fillStyle = '#9de4d0'; ctx.font = '24px sans-serif'; ctx.fillText('Fishing journal', 70, 650);
+  ctx.fillText(names.length > 48 ? names.slice(0, 45) + '…' : names || tr('Fishing session'), 70, 390);
+  ctx.fillStyle = '#9de4d0'; ctx.font = '24px sans-serif'; ctx.fillText(tr('Fishing journal'), 70, 650);
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) { notify('Could not create the card.'); return; }
   const file = new File([blob], 'fishsession.png', { type: 'image/png' });
@@ -568,20 +592,20 @@ $('#share-session').addEventListener('click', async () => {
 async function setupOffline() {
   const status = $('#offline-status');
   if (!('serviceWorker' in navigator) || !window.isSecureContext) {
-    status.textContent = 'Offline installation requires localhost or HTTPS in a supported browser.'; return;
+    status.textContent = tr('Offline installation requires localhost or HTTPS in a supported browser.'); return;
   }
   try {
     const existing = await navigator.serviceWorker.getRegistration('./');
     if (existing?.active && !navigator.onLine) {
-      status.textContent = 'App files are ready for offline use on this device.'; return;
+      status.textContent = tr('App files are ready for offline use on this device.'); return;
     }
     await navigator.serviceWorker.register('./sw.js');
     await navigator.serviceWorker.ready;
-    status.textContent = 'App files are ready for offline use on this device.';
-  } catch { status.textContent = 'Offline setup failed. Reload while connected and try again.'; }
+    status.textContent = tr('App files are ready for offline use on this device.');
+  } catch { status.textContent = tr('Offline setup failed. Reload while connected and try again.'); }
 }
 function connectionStatus() {
-  $('#connection').textContent = navigator.onLine ? 'Local journal' : 'Offline';
+  $('#connection').textContent = tr(navigator.onLine ? 'Local journal' : 'Offline');
 }
 window.addEventListener('online', connectionStatus); window.addEventListener('offline', connectionStatus);
 async function initialize() {
@@ -592,9 +616,11 @@ async function initialize() {
     $('#new-session').disabled = false;
     setupOffline();
   } catch (error) {
-    notify('Could not open the local journal: ' + (error.message || 'Storage unavailable.'));
+    notify(FishI18n.language === 'en' ? 'Could not open the local journal: ' + (error.message || 'Storage unavailable.') :
+      'Local storage could not be opened. Check browser storage and reload.');
     $('#active-banner').hidden = false;
-    $('#active-banner').textContent = 'Local storage could not be opened. Check browser storage and reload.';
+    $('#active-banner').textContent = tr('Local storage could not be opened. Check browser storage and reload.');
   }
 }
+renderFishOptions();
 initialize();

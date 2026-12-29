@@ -43,7 +43,7 @@ function createLocationMap() {
           image.alt = '';
           image.draggable = false;
           image.addEventListener('error', () => {
-            if (dialog.open) status.textContent = 'Map tiles unavailable. Check your internet connection.';
+            if (dialog.open) status.textContent = FishI18n.t('Map tiles unavailable. Check your internet connection.');
           });
           const wrappedX = ((x % count) + count) % count;
           image.src = 'https://tile.openstreetmap.org/' + zoom + '/' + wrappedX + '/' + y + '.png';
@@ -67,8 +67,8 @@ function createLocationMap() {
   }
   function describe() {
     status.textContent = selected
-      ? 'Pin: ' + selected.lat.toFixed(5) + ', ' + selected.lng.toFixed(5)
-      : 'Choose a point on the map or use GPS.';
+      ? FishI18n.format('Pin: {lat}, {lng}', { lat: selected.lat.toFixed(5), lng: selected.lng.toFixed(5) })
+      : FishI18n.t('Choose a point on the map or use GPS.');
   }
   function changeZoom(delta) {
     zoom = Math.max(2, Math.min(19, zoom + delta));
@@ -104,9 +104,9 @@ function createLocationMap() {
   get('zoom-out').addEventListener('click', () => changeZoom(-1));
   get('gps').addEventListener('click', () => {
     if (!editable) return;
-    if (!navigator.geolocation) { status.textContent = 'GPS is unavailable in this browser.'; return; }
+    if (!navigator.geolocation) { status.textContent = FishI18n.t('GPS is unavailable in this browser.'); return; }
     const current = generation;
-    status.textContent = 'Waiting for location permission and GPS…';
+    status.textContent = FishI18n.t('Waiting for location permission and GPS…');
     navigator.geolocation.getCurrentPosition(position => {
       if (!dialog.open || current !== generation) return;
       selected = { lat: position.coords.latitude, lng: position.coords.longitude };
@@ -114,7 +114,7 @@ function createLocationMap() {
       describe(); render();
     }, () => {
       if (dialog.open && current === generation)
-        status.textContent = 'Could not get GPS. Check location permission and use HTTPS, or tap the map.';
+        status.textContent = FishI18n.t('Could not get GPS. Check location permission and use HTTPS, or tap the map.');
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   });
   get('close-map').addEventListener('click', () => dialog.close());

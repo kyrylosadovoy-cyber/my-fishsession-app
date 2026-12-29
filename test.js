@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const store = require('./store.js');
 const { mapProject, mapUnproject } = require('./map.js');
 const advisor = require('./advisor.js');
+require('./i18n-test.js');
 const history = require('./history.js');
 const trips = [
   ...[true, true, false].map((caught, i) => ({ finishedAt: '2026-01-01', legacyCount: 0,
@@ -98,7 +99,7 @@ vm.runInNewContext(fs.readFileSync('server.js', 'utf8'), {
   require: name => name === 'node:http' ? mockHttp : require(name), __dirname, process, console
 });
 async function checkRoutes() {
-  const routes = ['/', '/app.js', '/store.js', '/map.js', '/advisor.js', '/weather.js', '/history.js', '/sw.js', '/style.css',
+  const routes = ['/', '/app.js', '/store.js', '/map.js', '/advisor.js', '/weather.js', '/history.js', '/i18n.js', '/advice-i18n.js', '/sw.js', '/style.css',
     '/manifest.webmanifest', '/icon.png', '/icon-192.png', '/icon-512.png'];
   for (const route of routes) await new Promise((resolve, reject) => {
     handler({ url: route, method: 'GET' }, {

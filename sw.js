@@ -1,6 +1,6 @@
-const CACHE = 'fishsession-shell-v6';
+const CACHE = 'fishsession-shell-v7';
 const SHELL = ['./', './style.css', './store.js', './map.js', './advisor.js', './weather.js', './history.js', './app.js',
-  './manifest.webmanifest', './icon.png', './icon-192.png', './icon-512.png'];
+  './i18n.js', './advice-i18n.js', './manifest.webmanifest', './icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });

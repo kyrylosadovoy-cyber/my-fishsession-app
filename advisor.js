@@ -1,13 +1,13 @@
 // Local, explainable fishing guidance. No network calls or image analysis.
 const FishingAdvisor = (() => {
   const profiles = {
-    pike: { aliases: ['pike', 'щука'], method: 'spinning', habitat: 'Try the edge of vegetation or a change in depth where cover meets open water.', lure: 'Start with a medium-sized moving lure or soft plastic, retrieved steadily with short pauses.' },
-    perch: { aliases: ['perch', 'окунь'], method: 'spinning', habitat: 'Look for structure, weed edges and groups of small baitfish.', lure: 'Try a small soft plastic or small lure with short lifts and pauses.' },
-    walleye: { aliases: ['walleye', 'zander', 'судак'], method: 'spinning', habitat: 'Explore a depth change or a slower edge near the bottom.', lure: 'Try a soft plastic near the bottom with controlled lifts and pauses.' },
-    trout: { aliases: ['trout', 'форель'], method: 'fly', habitat: 'In flowing water, look for seams and quieter pockets. In still water, explore changes in depth.', lure: 'Match small natural food you can see, and try a natural drift or gentle retrieve.' },
-    carp: { aliases: ['carp', 'карп', 'сазан'], method: 'float', habitat: 'Look for quieter margins and areas where fish are visibly feeding.', lure: 'Present a small bait near the bottom and give the area time before moving.' },
-    bass: { aliases: ['bass', 'басс'], method: 'spinning', habitat: 'Look for cover, shaded edges and changes in depth.', lure: 'Try a soft plastic near cover, varying a steady retrieve with pauses.' },
-    salmon: { aliases: ['salmon', 'лосось', 'семга'], method: 'fly', habitat: 'Where fishing is permitted, look for current seams and calmer holding water.', lure: 'Start with a controlled drift suited to the current and observe the response.' }
+    pike: { aliases: ['pike', 'щука', 'snoek'], method: 'spinning', habitat: 'Try the edge of vegetation or a change in depth where cover meets open water.', lure: 'Start with a medium-sized moving lure or soft plastic, retrieved steadily with short pauses.' },
+    perch: { aliases: ['perch', 'окунь', 'baars'], method: 'spinning', habitat: 'Look for structure, weed edges and groups of small baitfish.', lure: 'Try a small soft plastic or small lure with short lifts and pauses.' },
+    walleye: { aliases: ['walleye', 'zander', 'судак', 'snoekbaars'], method: 'spinning', habitat: 'Explore a depth change or a slower edge near the bottom.', lure: 'Try a soft plastic near the bottom with controlled lifts and pauses.' },
+    trout: { aliases: ['trout', 'форель', 'forel'], method: 'fly', habitat: 'In flowing water, look for seams and quieter pockets. In still water, explore changes in depth.', lure: 'Match small natural food you can see, and try a natural drift or gentle retrieve.' },
+    carp: { aliases: ['carp', 'карп', 'сазан', 'karper'], method: 'float', habitat: 'Look for quieter margins and areas where fish are visibly feeding.', lure: 'Present a small bait near the bottom and give the area time before moving.' },
+    bass: { aliases: ['bass', 'басс', 'zeebaars'], method: 'spinning', habitat: 'Look for cover, shaded edges and changes in depth.', lure: 'Try a soft plastic near cover, varying a steady retrieve with pauses.' },
+    salmon: { aliases: ['salmon', 'лосось', 'семга', 'zalm'], method: 'fly', habitat: 'Where fishing is permitted, look for current seams and calmer holding water.', lure: 'Start with a controlled drift suited to the current and observe the response.' }
   };
   const methods = {
     spinning: 'Fan-cast through a few depths, keeping the retrieve controlled. Change one variable at a time.',
@@ -17,7 +17,8 @@ const FishingAdvisor = (() => {
   };
   function findProfile(text) {
     const lower = String(text || '').toLowerCase();
-    return Object.entries(profiles).find(([, p]) => p.aliases.some(a => lower.includes(a)))?.[0] || '';
+    return Object.entries(profiles).flatMap(([key, p]) => p.aliases.map(alias => ({ key, alias })))
+      .sort((a, b) => b.alias.length - a.alias.length).find(({ alias }) => lower.includes(alias))?.key || '';
   }
   function speciesKey(text) {
     const normalized = String(text || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
@@ -33,22 +34,22 @@ const FishingAdvisor = (() => {
     const key = findProfile(input.species) || (!input.species?.trim() ? findProfile(text) : '');
     const profile = profiles[key];
     const weather = input.weather && input.weather !== 'unknown' ? input.weather :
-      infer(text, { storm: ['thunder', 'lightning', 'гроза', 'молни'], windy: ['windy', 'strong wind', 'ветер', 'ветрено'],
-        rain: ['rain', 'дожд'], cloudy: ['cloudy', 'облачно'], calm: ['calm', 'sunny', 'штиль', 'солнечно'] }, 'unknown');
+      infer(text, { storm: ['thunder', 'lightning', 'гроза', 'молни', 'onweer'], windy: ['windy', 'strong wind', 'ветер', 'ветрено', 'winderig', 'harde wind'],
+        rain: ['rain', 'дожд', 'regen'], cloudy: ['cloudy', 'облачно', 'bewolkt'], calm: ['calm', 'sunny', 'штиль', 'солнечно', 'windstil', 'zonnig'] }, 'unknown');
     const water = input.water && input.water !== 'unknown' ? input.water :
-      infer(text, { river: ['river', 'stream', 'река', 'реч'], canal: ['canal', 'канал'],
-        coast: ['coast', 'sea', 'мор', 'залив'], lake: ['lake', 'reservoir', 'озеро', 'водохранилищ'] }, 'unknown');
+      infer(text, { river: ['river', 'stream', 'река', 'реч', 'rivier', 'stroming'], canal: ['canal', 'канал', 'kanaal'],
+        coast: ['coast', 'sea', 'мор', 'залив', 'kust', 'zee'], lake: ['lake', 'reservoir', 'озеро', 'водохранилищ', 'meer', 'stuwmeer'] }, 'unknown');
     const clarity = input.clarity && input.clarity !== 'unknown' ? input.clarity :
-      infer(text, { murky: ['murky', 'muddy', 'мутн'], clear: ['clear water', 'прозрачн'],
+      infer(text, { murky: ['murky', 'muddy', 'мутн', 'troebel'], clear: ['clear water', 'прозрачн', 'helder water'],
         stained: ['stained', 'tannic', 'цветная вода'] }, 'unknown');
     const season = input.season && input.season !== 'unknown' ? input.season :
-      infer(text, { spring: ['spring', 'весна', 'весной'], summer: ['summer', 'летом', 'лето'],
-        autumn: ['autumn', 'fall season', 'осень', 'осенью'], winter: ['winter', 'зима', 'зимой'] }, 'unknown');
+      infer(text, { spring: ['spring', 'весна', 'весной', 'lente', 'voorjaar'], summer: ['summer', 'летом', 'лето', 'zomer'],
+        autumn: ['autumn', 'fall season', 'осень', 'осенью', 'herfst'], winter: ['winter', 'зима', 'зимой'] }, 'unknown');
     const time = input.time && input.time !== 'unknown' ? input.time :
-      infer(text, { dawn: ['dawn', 'рассвет'], dusk: ['dusk', 'закат', 'сумер'], night: ['night', 'ночью'], day: ['daytime', 'днем', 'днём'] }, 'unknown');
+      infer(text, { dawn: ['dawn', 'рассвет', 'dageraad'], dusk: ['dusk', 'закат', 'сумер', 'schemering'], night: ['night', 'ночью', 'nacht'], day: ['daytime', 'днем', 'днём', 'overdag'] }, 'unknown');
     let method = input.method && input.method !== 'any' ? input.method : '';
     if (!method) method = infer(String(input.gear || '').toLowerCase(), {
-      spinning: ['spinning', 'спиннинг'], float: ['float', 'поплав'], feeder: ['feeder', 'фидер'], fly: ['fly rod', 'нахлыст']
+      spinning: ['spinning', 'спиннинг', 'spinhengel'], float: ['float', 'поплав', 'dobber'], feeder: ['feeder', 'фидер'], fly: ['fly rod', 'нахлыст', 'vliegvissen']
     }, '') || profile?.method || 'float';
     const result = { method, title: method[0].toUpperCase() + method.slice(1) + ' starting plan',
       steps: [], reasons: [], alternative: '', cautions: [] };

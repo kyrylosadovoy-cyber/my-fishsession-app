@@ -54,6 +54,9 @@
       <section id="view-settings" class="view" hidden>
         <div class="eyebrow">JOURNAL PREFERENCES</div><h1>Settings</h1>
         <div class="panel"><h2>Appearance</h2>
+          <label>Language <select id="language" data-no-translate>
+            <option value="en">English</option><option value="ru">Русский</option><option value="nl">Nederlands</option>
+          </select></label>
           <label>Theme <select id="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Device setting</option></select></label>
           <p class="muted">Measurements are in kilograms and centimeters.</p>
         </div>
@@ -189,6 +192,6 @@
     <button id="gps">Use my GPS location</button>
     <div class="actions"><button id="close-map">Close</button><button id="save-spot" class="primary">Save spot</button></div>
   </dialog>
-  <script src="store.js"></script><script src="map.js"></script><script src="advisor.js"></script><script src="weather.js"></script><script src="history.js"></script><script src="app.js"></script>
+  <script src="store.js"></script><script src="map.js"></script><script src="advisor.js"></script><script src="weather.js"></script><script src="history.js"></script><script src="i18n.js"></script><script src="advice-i18n.js"></script><script>FishI18n.init();</script><script src="app.js"></script>
 </body>
 </html>

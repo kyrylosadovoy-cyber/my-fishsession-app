@@ -8,6 +8,8 @@ files['/store.js'] = ['store.js', 'text/javascript; charset=utf-8'];
 files['/advisor.js'] = ['advisor.js', 'text/javascript; charset=utf-8'];
 files['/weather.js'] = ['weather.js', 'text/javascript; charset=utf-8'];
 files['/history.js'] = ['history.js', 'text/javascript; charset=utf-8'];
+files['/i18n.js'] = ['i18n.js', 'text/javascript; charset=utf-8'];
+files['/advice-i18n.js'] = ['advice-i18n.js', 'text/javascript; charset=utf-8'];
 files['/sw.js'] = ['sw.js', 'text/javascript; charset=utf-8'];
 files['/icon-192.png'] = ['icon-192.png', 'image/png'];
 files['/icon-512.png'] = ['icon-512.png', 'image/png'];
